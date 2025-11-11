@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plan de Implementación: z/OS Connect OpenAPI 3</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals (Neutral 50 bg, Neutral 800 text, Indigo 600 accent) -->
+    <!-- Application Structure Plan: The SPA uses a top-level tabbed navigation (styled as buttons) to represent the 5 PMBOK process groups (Inicio, Planificación, etc.). This structure was chosen because it directly mirrors the PMBOK framework requested by the user, providing an intuitive, step-by-step exploration of the project plan. Clicking a phase dynamically updates the main content area to show details for that phase, including objectives, deliverables, interactive task cards (in a grid), and a phase-specific doughnut chart for effort distribution. This avoids overwhelming the user with a single, long document and promotes focused understanding of each project stage. -->
+    <!-- Visualization & Content Choices:
+        - Report Info: 5 PMBOK Phases. Goal: Top-level navigation. Method: HTML buttons. Interaction: onClick shows/hides content panels. Justification: Most intuitive way to segment a phased plan.
+        - Report Info: Tasks per phase. Goal: Organize. Method: HTML/Tailwind cards in a responsive grid. Interaction: onClick opens modal. Justification: Cards are visually appealing and the grid is responsive. Modals provide detail on-demand.
+        - Report Info: Task details. Goal: Inform (on-demand). Method: HTML/Tailwind modal. Interaction: JS populates and shows/hides. Justification: Hides complexity from the main view.
+        - Report Info: Effort distribution per phase. Goal: Compare effort types. Method: Chart.js Doughnut Chart on Canvas. Interaction: Tooltips on hover. Justification: Provides a quick visual summary of the *type* of work in each phase.
+        - CONFIRMING: NO SVG/Mermaid.
+        -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f5f5f5;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 350px;
+            height: 300px;
+            max-height: 300px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .nav-button {
+            transition: all 0.3s ease;
+        }
+        .nav-button.active {
+            background-color: #4f46e5;
+            color: white;
+            box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+        }
+        .task-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+        .task-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+        .modal-content {
+            max-width: 500px;
+        }
+    </style>
+</head>
+<body class="text-neutral-800">
+
+    <header class="bg-white shadow-sm">
+        <div class="container mx-auto px-4 py-6 text-center">
+            <h1 class="text-3xl font-bold text-indigo-700">Plan de Implementación de z/OS Connect OpenAPI 3</h1>
+            <p class="mt-2 text-lg text-neutral-600">Un plan de trabajo interactivo basado en las fases del PMBOK.</p>
+        </div>
+    </header>
+
+    <nav class="container mx-auto px-4 py-4 sticky top-0 bg-neutral-50 z-10 shadow-md rounded-b-lg">
+        <div class="flex flex-wrap justify-center gap-2">
+            <button class="nav-button data-phase-btn px-4 py-2 font-medium rounded-lg bg-white text-indigo-600 shadow-sm border border-gray-200" data-phase="inicio">1. Inicio</button>
+            <button class="nav-button data-phase-btn px-4 py-2 font-medium rounded-lg bg-white text-indigo-600 shadow-sm border border-gray-200" data-phase="planificacion">2. Planificación</button>
+            <button class="nav-button data-phase-btn px-4 py-2 font-medium rounded-lg bg-white text-indigo-600 shadow-sm border border-gray-200" data-phase="ejecucion">3. Ejecución</button>
+            <button class="nav-button data-phase-btn px-4 py-2 font-medium rounded-lg bg-white text-indigo-600 shadow-sm border border-gray-200" data-phase="monitoreo">4. Monitoreo y Control</button>
+            <button class="nav-button data-phase-btn px-4 py-2 font-medium rounded-lg bg-white text-indigo-600 shadow-sm border border-gray-200" data-phase="cierre">5. Cierre</button>
+        </div>
+    </nav>
+
+    <main id="content-panels" class="container mx-auto p-4 md:p-6">
+        
+        <div id="phase-inicio" class="phase-panel">
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-indigo-700 mb-4">Fase 1: Inicio</h2>
+                <p class="mb-6 text-neutral-700">El objetivo de esta fase es definir el proyecto, alinear a los stakeholders y establecer el caso de negocio. Se formaliza la autoridad del project manager y se documentan los objetivos de alto nivel para la implementación de z/OS Connect.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">Entregables Clave</h3>
+                        <ul class="list-disc list-inside space-y-2 text-neutral-600">
+                            <li>Acta de Constitución del Proyecto (Project Charter)</li>
+                            <li>Registro de Interesados (Stakeholder Register)</li>
+                            <li>Caso de Negocio (Business Case) aprobado</li>
+                            <li>Definición de Alcance de Alto Nivel</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-6 mb-3">Tareas Principales</h3>
+                        <div id="tasks-inicio" class="space-y-4"></div>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-3">Distribución de Esfuerzo (Estimada)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-inicio"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="phase-planificacion" class="phase-panel hidden">
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-indigo-700 mb-4">Fase 2: Planificación</h2>
+                <p class="mb-6 text-neutral-700">Esta es la fase más crítica donde se detalla el "cómo". Se define el alcance, se desglosa el trabajo, se planifican los recursos, el cronograma y los costos. Para z/OS Connect, esto incluye el diseño técnico, la arquitectura de seguridad y la estrategia de API.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">Entregables Clave</h3>
+                        <ul class="list-disc list-inside space-y-2 text-neutral-600">
+                            <li>Plan de Gestión del Proyecto (incl. alcance, cronograma, costo)</li>
+                            <li>Estructura de Desglose de Trabajo (WBS)</li>
+                            <li>Diseño de Arquitectura de API</li>
+                            <li>Especificaciones OpenAPI 3 (borrador)</li>
+                            <li>Plan de Gestión de Seguridad y Pruebas</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-6 mb-3">Tareas Principales</h3>
+                        <div id="tasks-planificacion" class="space-y-4"></div>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-3">Distribución de Esfuerzo (Estimada)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-planificacion"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="phase-ejecucion" class="phase-panel hidden">
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-indigo-700 mb-4">Fase 3: Ejecución</h2>
+                <p class="mb-6 text-neutral-700">Aquí es donde el equipo construye y configura. Se instala el servidor z/OS Connect, se desarrollan los servicios, se configuran las APIs según las especificaciones OpenAPI 3 y se realizan las pruebas unitarias e de integración iniciales.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">Entregables Clave</h3>
+                        <ul class="list-disc list-inside space-y-2 text-neutral-600">
+                            <li>Servidor z/OS Connect instalado y configurado</li>
+                            <li>Servicios de API desarrollados (mapeos COBOL/PLI a JSON)</li>
+                            <li>APIs desplegadas y probadas unitariamente</li>
+                            <li>Resultados de Pruebas de Integración</li>
+                            <li>Documentación técnica inicial</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-6 mb-3">Tareas Principales</h3>
+                        <div id="tasks-ejecucion" class="space-y-4"></div>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-3">Distribución de Esfuerzo (Estimada)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-ejecucion"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="phase-monitoreo" class="phase-panel hidden">
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-indigo-700 mb-4">Fase 4: Monitoreo y Control</h2>
+                <p class="mb-6 text-neutral-700">Esta fase se solapa con la ejecución y se centra en asegurar la calidad y el cumplimiento del plan. Se realizan pruebas de rendimiento y seguridad, se gestionan los cambios de versión de las APIs y se monitorea el uso para asegurar que cumple con los KPIs definidos.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">Entregables Clave</h3>
+                        <ul class="list-disc list-inside space-y-2 text-neutral-600">
+                            <li>Informes de Pruebas de Rendimiento (Performance)</li>
+                            <li>Resultados de Auditoría de Seguridad</li>
+                            <li>Dashboard de Monitoreo de APIs (Métricas de uso)</li>
+                            <li>Registro de Cambios y Control de Versiones</li>
+                            <li>Informes de Estado del Proyecto</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-6 mb-3">Tareas Principales</h3>
+                        <div id="tasks-monitoreo" class="space-y-4"></div>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-3">Distribución de Esfuerzo (Estimada)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-monitoreo"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="phase-cierre" class="phase-panel hidden">
+            <div class="bg-white p-6 rounded-lg shadow-lg">
+                <h2 class="text-2xl font-bold text-indigo-700 mb-4">Fase 5: Cierre</h2>
+                <p class="mb-6 text-neutral-700">En la fase final, el proyecto se transfiere formalmente a operaciones. Se obtiene la aceptación final del cliente, se completa la documentación, se liberan los recursos del proyecto y se realiza una retrospectiva para capturar lecciones aprendidas.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-3">Entregables Clave</h3>
+                        <ul class="list-disc list-inside space-y-2 text-neutral-600">
+                            <li>Acta de Aceptación Final</li>
+                            <li>Documentación "As-Built" y Manual de Operaciones</li>
+                            <li>Transferencia formal al equipo de Operaciones (Runbook)</li>
+                            <li>Informe de Lecciones Aprendidas</li>
+                            <li>Cierre de contratos y archivo del proyecto</li>
+                        </ul>
+
+                        <h3 class="text-xl font-semibold mt-6 mb-3">Tareas Principales</h3>
+                        <div id="tasks-cierre" class="space-y-4"></div>
+                    </div>
+                    
+                    <div class="flex flex-col items-center">
+                        <h3 class="text-xl font-semibold mb-3">Distribución de Esfuerzo (Estimada)</h3>
+                        <div class="chart-container">
+                            <canvas id="chart-cierre"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <div id="task-modal" class="fixed inset-0 bg-black bg-opacity-60 flex items-center justify-center p-4 z-50 hidden">
+        <div class="modal-content bg-white p-6 rounded-lg shadow-2xl w-full max-w-lg">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modal-title" class="text-xl font-bold text-indigo-700"></h3>
+                <button id="modal-close-btn" class="text-neutral-500 hover:text-neutral-800">&times;</button>
+            </div>
+            <p id="modal-description" class="text-neutral-700 mb-4"></p>
+            <div class="border-t pt-4">
+                <h4 class="font-semibold mb-2">Detalles</h4>
+                <div id="modal-details" class="text-sm text-neutral-600 space-y-1"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const projectData = {
+                inicio: {
+                    title: "Inicio",
+                    chartData: {
+                        labels: ['Gestión de Proyecto', 'Análisis de Negocio', 'Arquitectura'],
+                        data: [50, 40, 10]
+                    },
+                    tasks: [
+                        { id: 1, title: 'Desarrollar el Caso de Negocio', desc: 'Justificar la inversión en z/OS Connect, identificando el ROI y los beneficios estratégicos (ej. modernización, agilidad).', details: 'WBS: 1.1 | Esfuerzo: 40h | Responsable: Analista de Negocio' },
+                        { id: 2, title: 'Crear el Acta de Constitución', desc: 'Documento formal que autoriza el proyecto, nombra al PM y define objetivos de alto nivel.', details: 'WBS: 1.2 | Esfuerzo: 16h | Responsable: PM / Sponsor' },
+                        { id: 3, title: 'Identificar Stakeholders', desc: 'Mapear a todos los interesados (equipos de mainframe, desarrolladores de aplicaciones, seguridad, operaciones).', details: 'WBS: 1.3 | Esfuerzo: 24h | Responsable: PM' }
+                    ]
+                },
+                planificacion: {
+                    title: "Planificación",
+                    chartData: {
+                        labels: ['Arquitectura/Diseño', 'Gestión de Proyecto', 'Seguridad'],
+                        data: [50, 30, 20]
+                    },
+                    tasks: [
+                        { id: 1, title: 'Definir Arquitectura Técnica', desc: 'Diseñar cómo z/OS Connect se integrará con CICS/IMS/Db2, configuración de red, alta disponibilidad y topología de servidores.', details: 'WBS: 2.1 | Esfuerzo: 80h | Responsable: Arquitecto z/OS' },
+                        { id: 2, title: 'Diseñar Especificaciones OpenAPI 3', desc: 'Definir los contratos de las APIs (endpoints, request/response, modelos de datos) para los primeros 3-5 servicios clave.', details: 'WBS: 2.2 | Esfuerzo: 60h | Responsable: Analista de API' },
+                        { id: 3, title: 'Plan de Seguridad de API', desc: 'Definir el modelo de seguridad: autenticación (ej. OAuth, JWT) y autorización (ej. SAF/RACF).', details: 'WBS: 2.3 | Esfuerzo: 40h | Responsable: Especialista Seguridad' },
+                        { id: 4, title: 'Crear WBS y Cronograma', desc: 'Desglosar todo el trabajo en paquetes y crear un cronograma detallado del proyecto.', details: 'WBS: 2.4 | Esfuerzo: 40h | Responsable: PM' }
+                    ]
+                },
+                ejecucion: {
+                    title: "Ejecución",
+                    chartData: {
+                        labels: ['Desarrollo (z/OS)', 'Desarrollo (API)', 'Pruebas (QA)'],
+                        data: [40, 40, 20]
+                    },
+                    tasks: [
+                        { id: 1, title: 'Instalar y Configurar z/OS Connect', desc: 'Configurar la instancia del servidor, definir puertos, y establecer conectividad con los subsistemas (CICS, IMS).', details: 'WBS: 3.1 | Esfuerzo: 80h | Responsable: Admin. Sistema z/OS' },
+                        { id: 2, title: 'Desarrollar Servicios (Wrappers)', desc: 'Crear los programas (COBOL/PLI) que actúan como "stubs" o wrappers para la lógica de negocio existente.', details: 'WBS: 3.2 | Esfuerzo: 120h | Responsable: Developer Mainframe' },
+                        { id: 3, title: 'Crear Mapeos de API', desc: 'Usar el editor de z/OS Connect para mapear los campos JSON de la OpenAPI 3 a los copybooks COBOL/PLI.', details: 'WBS: 3.3 | Esfuerzo: 100h | Responsable: Developer API' },
+                        { id: 4, title: 'Pruebas Unitarias y de Integración', desc: 'Probar cada API de forma aislada y luego en conjunto con la aplicación consumidora (front-end).', details: 'WBS: 3.4 | Esfuerzo: 60h | Responsable: QA' }
+                    ]
+                },
+                monitoreo: {
+                    title: "Monitoreo y Control",
+                    chartData: {
+                        labels: ['Pruebas (QA)', 'Gestión de Proyecto', 'Operaciones/Seguridad'],
+                        data: [40, 30, 30]
+                    },
+                    tasks: [
+                        { id: 1, title: 'Ejecutar Pruebas de Rendimiento', desc: 'Simular carga de producción para asegurar que las APIs cumplen con los SLAs de tiempo de respuesta.', details: 'WBS: 4.1 | Esfuerzo: 80h | Responsable: Equipo de Performance' },
+                        { id: 2, title: 'Auditoría de Seguridad', desc: 'Realizar pruebas de penetración y validar que todas las políticas de seguridad definidas se estén aplicando correctamente.', details: 'WBS: 4.2 | Esfuerzo: 40h | Responsable: Equipo de Seguridad' },
+                        { id: 3, title: 'Configurar Monitoreo', desc: 'Integrar z/OS Connect con herramientas de monitoreo (ej. Splunk, Zowe, SMF) para visibilidad de métricas.', details: 'WBS: 4.3 | Esfuerzo: 32h | Responsable: Operaciones' },
+                        { id: 4, title: 'Gestionar Control de Cambios', desc: 'Manejar cualquier solicitud de cambio al alcance (ej. nuevas APIs, cambios en campos) a través de un comité formal.', details: 'WBS: 4.4 | Esfuerzo: Continuo | Responsable: PM' }
+                    ]
+                },
+                cierre: {
+                    title: "Cierre",
+                    chartData: {
+                        labels: ['Gestión de Proyecto', 'Documentación', 'Operaciones'],
+                        data: [40, 35, 25]
+                    },
+                    tasks: [
+                        { id: 1, title: 'Obtener Aceptación del Cliente', desc: 'Firma formal por parte del sponsor y los dueños del producto de que los entregables cumplen los requisitos.', details: 'WBS: 5.1 | Esfuerzo: 16h | Responsable: PM' },
+                        { id: 2, title: 'Transferencia a Operaciones', desc: 'Capacitar al equipo de operaciones, entregar "runbooks" y finalizar la configuración de monitoreo y alertas.', details: 'WBS: 5.2 | Esfuerzo: 40h | Responsable: PM / Ops' },
+                        { id: 3, title: 'Documentar Lecciones Aprendidas', desc: 'Sesión de retrospectiva con el equipo para identificar qué salió bien y qué se puede mejorar.', details: 'WBS: 5.3 | Esfuerzo: 24h | Responsable: PM' },
+                        { id: 4, title: 'Cierre Administrativo', desc: 'Archivar documentos del proyecto, liberar recursos y cerrar formalmente el proyecto.', details: 'WBS: 5.4 | Esfuerzo: 16h | Responsable: PM' }
+                    ]
+                }
+            };
+
+            let currentPhase = 'inicio';
+            const charts = {};
+            const phaseButtons = document.querySelectorAll('.data-phase-btn');
+            const phasePanels = document.querySelectorAll('.phase-panel');
+            const modal = document.getElementById('task-modal');
+            const modalCloseBtn = document.getElementById('modal-close-btn');
+
+            function createOrUpdateChart(phaseName, chartData) {
+                const ctx = document.getElementById(`chart-${phaseName}`).getContext('2d');
+                
+                if (charts[phaseName]) {
+                    charts[phaseName].destroy();
+                }
+                
+                charts[phaseName] = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: chartData.labels,
+                        datasets: [{
+                            data: chartData.data,
+                            backgroundColor: ['#4f46e5', '#6366f1', '#a5b4fc', '#c7d2fe'],
+                            borderColor: '#f5f5f5',
+                            borderWidth: 2,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: {
+                                    font: {
+                                        family: 'Inter',
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.parsed !== null) {
+                                            label += context.parsed + '%';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            function populateTasks(phaseName) {
+                const tasks = projectData[phaseName].tasks;
+                const container = document.getElementById(`tasks-${phaseName}`);
+                container.innerHTML = '';
+                
+                tasks.forEach(task => {
+                    const card = document.createElement('div');
+                    card.className = 'task-card bg-neutral-50 p-4 rounded-lg shadow-sm border border-neutral-200';
+                    card.innerHTML = `<h4 class="font-semibold text-indigo-700">${task.title}</h4>`;
+                    card.onclick = () => showTaskDetails(phaseName, task.id);
+                    container.appendChild(card);
+                });
+            }
+
+            window.showTaskDetails = (phaseName, taskId) => {
+                const task = projectData[phaseName].tasks.find(t => t.id === taskId);
+                document.getElementById('modal-title').textContent = task.title;
+                document.getElementById('modal-description').textContent = task.desc;
+                document.getElementById('modal-details').innerHTML = `
+                    <p><strong>WBS:</strong> ${task.details.split(' | ')[0].split(': ')[1]}</p>
+                    <p><strong>Esfuerzo:</strong> ${task.details.split(' | ')[1].split(': ')[1]}</p>
+                    <p><strong>Responsable:</strong> ${task.details.split(' | ')[2].split(': ')[1]}</p>
+                `;
+                modal.classList.remove('hidden');
+            }
+
+            function hideTaskDetails() {
+                modal.classList.add('hidden');
+            }
+
+            function showPhase(phaseName) {
+                currentPhase = phaseName;
+                
+                phasePanels.forEach(panel => {
+                    panel.classList.add('hidden');
+                });
+                document.getElementById(`phase-${phaseName}`).classList.remove('hidden');
+                
+                phaseButtons.forEach(btn => {
+                    if (btn.dataset.phase === phaseName) {
+                        btn.classList.add('active');
+                    } else {
+                        btn.classList.remove('active');
+                    }
+                });
+                
+                const data = projectData[phaseName];
+                populateTasks(phaseName);
+                createOrUpdateChart(phaseName, data.chartData);
+            }
+            
+            phaseButtons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    showPhase(btn.dataset.phase);
+                });
+            });
+
+            modalCloseBtn.addEventListener('click', hideTaskDetails);
+            modal.addEventListener('click', (e) => {
+                if (e.target === modal) {
+                    hideTaskDetails();
+                }
+            });
+
+            showPhase(currentPhase);
+        });
+    </script>
+</body>
+</html>
